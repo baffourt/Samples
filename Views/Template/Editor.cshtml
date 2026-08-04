@@ -1,0 +1,278 @@
+@model LetterGeneratorApp.Models.Entities.Template
+@{
+    ViewData["Title"] = $"Edit - {Model.Name}";
+}
+
+@section Styles {
+    <style>
+        .editor-container {
+            display: flex;
+            height: calc(100vh - 65px);
+            overflow: hidden;
+        }
+
+        .editor-sidebar {
+            width: 320px;
+            background-color: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .editor-workspace {
+            flex: 1;
+            background-color: var(--bg-dark);
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 20px;
+            position: relative;
+        }
+
+        .pdf-wrapper {
+            position: relative;
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+            background: white;
+            border-radius: 4px;
+        }
+
+        #editor-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            z-index: 10;
+        }
+
+        .field-box {
+            position: absolute;
+            border: 2px dashed var(--accent-blue);
+            background-color: rgba(14, 165, 233, 0.15);
+            color: var(--text-light);
+            cursor: move;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 10px;
+            font-weight: 700;
+            user-select: none;
+            box-sizing: border-box;
+            border-radius: 3px;
+        }
+
+        .field-box.active {
+            border: 2px solid var(--primary);
+            background-color: rgba(244, 196, 86, 0.2);
+        }
+
+        .field-label {
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+            padding: 0 4px;
+        }
+
+        /* Resizer handlers */
+        .resizer {
+            width: 8px;
+            height: 8px;
+            background: var(--primary);
+            position: absolute;
+            border-radius: 50%;
+        }
+
+        .resizer.br {
+            right: -4px;
+            bottom: -4px;
+            cursor: nwse-resize;
+        }
+
+        .property-card {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 8px;
+            padding: 16px;
+        }
+
+        .toolbox-btn {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-muted);
+            text-align: left;
+            transition: all 0.2s ease;
+        }
+
+        .toolbox-btn:hover {
+            border-color: var(--primary);
+            color: var(--text-light);
+            background-color: rgba(244, 196, 86, 0.1);
+        }
+
+        .field-list-item {
+            background: var(--bg-input);
+            border: 1px solid var(--border-color);
+            border-radius: 6px;
+            padding: 8px 10px;
+            cursor: pointer;
+            transition: all 0.15s ease;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .field-list-item:hover {
+            border-color: var(--primary);
+            background-color: rgba(244, 196, 86, 0.08);
+        }
+
+        .field-list-item.active {
+            border-color: var(--primary);
+            background-color: rgba(244, 196, 86, 0.15);
+        }
+
+        .field-list-item .field-list-name {
+            color: var(--text-light);
+            font-size: 0.85rem;
+            font-weight: 600;
+            overflow: hidden;
+            text-overflow: ellipsis;
+            white-space: nowrap;
+        }
+
+        .field-list-item .field-list-meta {
+            color: var(--text-muted);
+            font-size: 0.72rem;
+            flex-shrink: 0;
+        }
+    </style>
+}
+
+<div class="editor-container">
+    <!-- Editor Sidebar controls -->
+    <aside class="editor-sidebar">
+        <div>
+            <h4 class="fw-bold mb-1 text-light">Template Editor</h4>
+            <div class="input-group input-group-sm mb-1">
+                <input type="text" id="template-name-input" class="form-control form-control-sm bg-dark text-light border-secondary" value="@Model.Name" />
+                <button class="btn btn-outline-warning btn-sm" onclick="renameTemplate()">Rename</button>
+            </div>
+            
+            <a asp-action="Index" class="btn btn-sm btn-outline-secondary w-100 mb-3">
+                &larr; Back to Library
+            </a>
+            
+            <button class="btn btn-warning w-100 fw-bold" onclick="saveTemplateChanges()">
+                Save All Changes
+            </button>
+        </div>
+
+        <!-- All Fields List -->
+        <div>
+            <label class="form-label text-muted small fw-semibold uppercase mb-2">All Fields (<span id="field-count">0</span>)</label>
+            <div id="field-list" class="d-flex flex-column gap-1" style="max-height: 220px; overflow-y: auto;">
+                <div id="no-fields-message" class="text-muted small property-card text-center" style="display: none;">
+                    No fields yet. Use "Add New Field" below, or draw directly on the PDF.
+                </div>
+            </div>
+        </div>
+
+        <!-- Add Field Toolbox -->
+        <div>
+            <label class="form-label text-muted small fw-semibold uppercase mb-2">1. Add New Field</label>
+            <div class="d-flex flex-column gap-2">
+                <button class="btn toolbox-btn btn-sm" onclick="startAddFieldMode('Text')">➕ Text Field</button>
+                <button class="btn toolbox-btn btn-sm" onclick="startAddFieldMode('MultilineText')">➕ Multiline Text</button>
+                <button class="btn toolbox-btn btn-sm" onclick="startAddFieldMode('Checkbox')">➕ Checkbox</button>
+                <button class="btn toolbox-btn btn-sm" onclick="startAddFieldMode('Dropdown')">➕ Dropdown</button>
+                <button class="btn toolbox-btn btn-sm" onclick="startAddFieldMode('Signature')">➕ Signature</button>
+            </div>
+            <div id="add-field-banner" class="alert alert-info py-2 px-3 mt-2 mb-0 small border-0 text-white" style="display: none; background-color: var(--accent-blue);">
+                Click anywhere on the PDF to place the field there.
+            </div>
+        </div>
+
+        <!-- Selected Field Properties -->
+        <div>
+            <label class="form-label text-muted small fw-semibold uppercase">2. Field Properties</label>
+            <div id="no-field-selected" class="text-muted small property-card text-center">
+                Select a field on the PDF to edit properties.
+            </div>
+
+            <div id="field-properties-panel" class="property-card" style="display: none;">
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-semibold">Field Name</label>
+                    <input type="text" id="prop-displayname" class="form-control form-control-sm text-light bg-dark border-secondary" oninput="updateSelectedFieldProperty('displayName', this.value)">
+                    <div class="form-text text-muted small">What the person filling this letter sees.</div>
+                </div>
+                <div class="mb-3">
+                    <a href="#" class="small text-muted" onclick="document.getElementById('advanced-field-id').style.display='block'; this.style.display='none'; return false;">Advanced: edit technical field ID</a>
+                    <div id="advanced-field-id" style="display: none;">
+                        <label class="form-label text-muted small fw-semibold mt-2">Field ID (Unique Name)</label>
+                        <input type="text" id="prop-fieldname" class="form-control form-control-sm text-light bg-dark border-secondary" oninput="updateSelectedFieldProperty('fieldName', this.value)">
+                        <div class="form-text text-muted small">Matches the AcroField key in the PDF. Only change this if you know what it's for.</div>
+                    </div>
+                </div>
+                <div class="mb-3">
+                    <label class="form-label text-muted small fw-semibold">Field Type</label>
+                    <select id="prop-fieldtype" class="form-select form-select-sm text-light bg-dark border-secondary" onchange="updateSelectedFieldProperty('fieldType', this.value)">
+                        <option value="Text">Text</option>
+                        <option value="MultilineText">Multiline Text</option>
+                        <option value="Checkbox">Checkbox</option>
+                        <option value="Dropdown">Dropdown</option>
+                        <option value="Signature">Signature</option>
+                    </select>
+                </div>
+                <div class="form-check form-switch mb-3">
+                    <input class="form-check-input" type="checkbox" id="prop-required" onchange="updateSelectedFieldProperty('required', this.checked)">
+                    <label class="form-check-label text-muted small fw-semibold">Required Field</label>
+                </div>
+                <button class="btn btn-outline-danger btn-sm w-100 mt-2" onclick="deleteSelectedField()">
+                    Delete Field
+                </button>
+            </div>
+        </div>
+    </aside>
+
+    <!-- Editor Workspace displaying PDF page with interactive layout -->
+    <main class="editor-workspace">
+        <div class="d-flex align-items-center justify-content-center gap-3 mb-2">
+            <button id="prev-page-btn" class="btn btn-sm btn-outline-secondary" onclick="goToPage(-1)">&laquo; Prev</button>
+            <span id="page-indicator" class="text-muted small fw-semibold">Page 1 of 1</span>
+            <button id="next-page-btn" class="btn btn-sm btn-outline-secondary" onclick="goToPage(1)">Next &raquo;</button>
+        </div>
+        <div class="pdf-wrapper" id="pdf-wrapper">
+            <canvas id="pdf-canvas"></canvas>
+            <div id="editor-overlay"></div>
+        </div>
+    </main>
+</div>
+
+@section Scripts {
+    <!-- PDF.js script tag (bundled locally so the editor works offline / without CDN access) -->
+    <script src="~/lib/pdfjs/build/pdf.min.js" asp-append-version="true"></script>
+    
+    <script>
+        const templateId = @Model.TemplateId;
+
+        // Initial fields loaded from DB (camelCase for editor.js)
+        let fields = @Html.Raw(Json.Serialize(Model.AcroFields.Select(f => new {
+            fieldName = f.FieldName,
+            displayName = f.DisplayName,
+            fieldType = f.FieldType,
+            pageNumber = f.PageNumber,
+            x = f.X,
+            y = f.Y,
+            width = f.Width,
+            height = f.Height,
+            required = f.Required,
+            defaultValue = f.DefaultValue
+        })));
+    </script>
+    <script src="~/js/editor.js" asp-append-version="true"></script>
+}

@@ -1,0 +1,133 @@
+@model List<LetterGeneratorApp.Models.Entities.Template>
+@{
+    ViewData["Title"] = "Dashboard - UEAB Letter Engine";
+}
+
+@section Styles {
+    <style>
+        .dashboard-container {
+            display: flex;
+            height: calc(100vh - 65px);
+            overflow: hidden;
+        }
+
+        .dashboard-sidebar {
+            width: 320px;
+            background-color: var(--bg-card);
+            border-right: 1px solid var(--border-color);
+            padding: 20px;
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            overflow-y: auto;
+        }
+
+        .dashboard-workspace {
+            flex: 1;
+            background-color: var(--bg-dark);
+            overflow: auto;
+            display: flex;
+            justify-content: center;
+            align-items: flex-start;
+            padding: 40px 20px;
+        }
+
+        .pdf-preview-wrapper {
+            box-shadow: 0 12px 36px rgba(0, 0, 0, 0.4);
+            border-radius: 4px;
+            background: white;
+            display: flex;
+            justify-content: center;
+        }
+
+        .form-control-custom {
+            background-color: var(--bg-input);
+            border: 1px solid var(--border-color);
+            color: var(--text-light);
+        }
+
+        .form-control-custom:focus {
+            background-color: var(--bg-input);
+            border-color: var(--primary);
+            color: var(--text-light);
+            box-shadow: none;
+        }
+    </style>
+}
+
+<div class="dashboard-container">
+    <!-- Sidebar input controls -->
+    <aside class="dashboard-sidebar">
+        <div>
+            <h4 class="fw-bold mb-1 text-light">Letter Generator</h4>
+            <p class="text-muted small">Fill in the fields below to customize the letter</p>
+        </div>
+
+        <!-- Template Selector -->
+        <div>
+            <label class="form-label text-muted small fw-semibold uppercase">1. Select Template</label>
+            <select id="template-select" class="form-select form-select-sm text-light bg-dark border-secondary" onchange="loadSelectedTemplate(this.value)">
+                <option value="">-- Choose Template --</option>
+                @foreach (var t in Model)
+                {
+                    <option value="@t.TemplateId">@t.Name</option>
+                }
+            </select>
+        </div>
+
+        <!-- Dynamic Form Fields -->
+        <div>
+            <label class="form-label small fw-bold mb-2" style="color: var(--primary); letter-spacing: 0.5px;">DOCUMENT METADATA</label>
+            <div id="no-template-selected" class="text-muted small text-center p-3 border border-secondary border-dashed rounded">
+                Please select a template to display editing fields.
+            </div>
+            <div id="dynamic-fields-container" class="d-flex flex-column gap-3" style="display: none !important;">
+                <!-- Fields will be dynamically loaded here -->
+            </div>
+        </div>
+
+        <!-- Actions -->
+        <div class="mt-auto">
+            <button id="download-btn" class="btn btn-warning w-100 fw-bold py-2" onclick="downloadLetter()" disabled>
+                Download Filled PDF
+            </button>
+        </div>
+    </aside>
+
+    <!-- Workspace displaying canvas preview -->
+    <main class="dashboard-workspace">
+        <div id="preview-workspace-placeholder" class="text-center text-muted py-5">
+            <h2 class="fw-bold text-light">No Template Active</h2>
+            <p>Select a letter template from the sidebar to view page preview.</p>
+        </div>
+        
+        <div id="preview-page-nav" class="d-flex align-items-center justify-content-center gap-3 mb-2" style="display: none;">
+            <button id="preview-prev-page-btn" class="btn btn-sm btn-outline-secondary" onclick="goToPreviewPage(-1)">&laquo; Prev</button>
+            <span id="preview-page-indicator" class="text-muted small fw-semibold">Page 1 of 1</span>
+            <button id="preview-next-page-btn" class="btn btn-sm btn-outline-secondary" onclick="goToPreviewPage(1)">Next &raquo;</button>
+        </div>
+        <div class="pdf-preview-wrapper" id="pdf-preview-wrapper" style="display: none;">
+            <canvas id="preview-canvas" style="max-width: 820px; width: 100%;"></canvas>
+        </div>
+    </main>
+</div>
+
+@section Scripts {
+    <!-- PDF.js script tag (bundled locally so the dashboard preview works offline / without CDN access) -->
+    <script src="~/lib/pdfjs/build/pdf.min.js" asp-append-version="true"></script>
+    <script>
+        // Inject templates collection with fields (camelCase for JS)
+        const templates = @Html.Raw(Json.Serialize(Model.Select(t => new {
+            templateId = t.TemplateId,
+            name = t.Name,
+            fields = t.AcroFields.Select(f => new {
+                fieldName = f.FieldName,
+                displayName = f.DisplayName,
+                fieldType = f.FieldType,
+                required = f.Required,
+                defaultValue = f.DefaultValue
+            })
+        })));
+    </script>
+    <script src="~/js/generator.js" asp-append-version="true"></script>
+}
