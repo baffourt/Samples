@@ -1,0 +1,85 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap');
+@import 'tailwindcss';
+
+:root {
+  color-scheme: light;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+  background-color: #f8fafc;
+  color: #0f172a;
+}
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#root {
+  min-height: 100%;
+}
+
+body {
+  margin: 0;
+  min-height: 100vh;
+  background-color: #f8fafc;
+  color: #0f172a;
+  font-family: 'Inter', 'Segoe UI', sans-serif;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+}
+
+button {
+  cursor: pointer;
+}
+
+.react-pdf__Page {
+  position: relative;
+}
+
+.react-pdf__Page__textContent {
+  pointer-events: auto;
+}
+
+.react-pdf__Page__textContent span {
+  cursor: text;
+}
+
+.react-pdf__Page {
+  position: relative;
+}
+
+.react-pdf__Page__canvas,
+.react-pdf__Page__textContent {
+  display: block;
+  margin: 0 auto;
+}
+
+.react-pdf__Page__textContent {
+  position: absolute;
+  inset: 0;
+  pointer-events: auto;
+  color: transparent;
+}
+
+.react-pdf__Page__textContent span {
+  cursor: text;
+  color: transparent;
+}
+
+.react-pdf__Page__textContent span::selection {
+  background: rgba(14, 165, 233, 0.22);
+}
+
+.pdf-selection-menu {
+  transform: translate(-50%, -100%);
+}
+
+.pdf-field-badge {
+  pointer-events: none;
+}
+

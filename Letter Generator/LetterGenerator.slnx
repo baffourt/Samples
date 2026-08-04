@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/tests/">
+    <Project Path="tests/LetterGenerator.Api.Tests/LetterGenerator.Api.Tests.csproj" />
+  </Folder>
+  <Project Path="LetterGenerator.Api/LetterGenerator.Api.csproj" />
+  <Project Path="LetterGenerator.Core/LetterGenerator.Core.csproj" />
+  <Project Path="LetterGenerator.Infrastructure/LetterGenerator.Infrastructure.csproj" />
+</Solution>

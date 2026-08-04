@@ -1,0 +1,9 @@
+{
+  "permissions": {
+    "allow": [
+      "Exec(copy)",
+      "Exec(dir)",
+      "Exec(powershell)"
+    ]
+  }
+}
